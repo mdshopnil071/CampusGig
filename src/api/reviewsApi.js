@@ -13,6 +13,12 @@ export const reviewsApi = {
     return response.data;
   },
 
+  /** @returns {Promise<{ seller_id: number, review_count: number, average_rating: number | null }>} */
+  getSellerSummary: async (sellerId) => {
+    const response = await apiClient.get(`/api/reviews/seller/${sellerId}/summary`);
+    return response.data;
+  },
+
   getReviewById: async (id) => {
     const response = await apiClient.get(`/api/reviews/${id}`);
     return response.data;

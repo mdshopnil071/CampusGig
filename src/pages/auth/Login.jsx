@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { getPostLoginPath } from '../../routes/GuestRoute';
 import { FiMail, FiLock, FiArrowRight, FiShield } from 'react-icons/fi';
 import { CampusGigLogo } from '../../components/common/CampusGigLogo';
 
@@ -12,7 +13,7 @@ export const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const from = location.state?.from?.pathname || '/dashboard';
+  const from = getPostLoginPath(location);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

@@ -8,6 +8,7 @@ import { DashboardLayout } from '../layouts/DashboardLayout';
 // Route Guards
 import { ProtectedRoute } from './ProtectedRoute';
 import { AdminRoute } from './AdminRoute';
+import { GuestRoute } from './GuestRoute';
 
 // Pages - Public
 import { Home } from '../pages/Home';
@@ -52,9 +53,11 @@ export const AppRoutes = () => {
       {/* 1. Public & Main Pages (wrapped in MainLayout) */}
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route element={<GuestRoute />}>
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+        </Route>
         <Route path="/reset-password" element={<ResetPassword />} />
 
         <Route path="/gigs" element={<BrowseGigs />} />

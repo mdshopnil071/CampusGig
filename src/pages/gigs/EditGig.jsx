@@ -2,26 +2,29 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { gigsApi } from '../../api/gigsApi';
 import { categoriesApi } from '../../api/categoriesApi';
-import { DEFAULT_CAMPUS_CATEGORIES } from '../../data/categoriesData';
+import { getErrorMessage } from '../../api/errors';
+import { useAuth } from '../../context/AuthContext';
 import { Breadcrumb } from '../../components/common/Breadcrumb';
-import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import toast from 'react-hot-toast';
-import { FiEdit2, FiDollarSign } from 'react-icons/fi';
+import { FiEdit3, FiDollarSign } from 'react-icons/fi';
 
 export const EditGig = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user, isAdmin } = useAuth();
+  const userId = user?.id;
   const [formData, setFormData] = useState({
     title: '',
     description: '',
     price: 10,
-    category_id: DEFAULT_CAMPUS_CATEGORIES[0]?.id || 1,
+    category_id: '',
   });
-  const [categories, setCategories] = useState(DEFAULT_CAMPUS_CATEGORIES);
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     const loadData = async () => {
       try {
         setLoading(true);
@@ -29,27 +32,35 @@ export const EditGig = () => {
           gigsApi.getGigById(id),
           categoriesApi.getCategories({ size: 100 }),
         ]);
+        if (cancelled) return;
 
-        if (Array.isArray(catsData)) setCategories(catsData);
-        if (gigData) {
-          setFormData({
-            title: gigData.title || '',
-            description: gigData.description || '',
-            price: gigData.price || 10,
-            category_id: gigData.category_id || (catsData[0]?.id || ''),
-          });
+        if (userId && !isAdmin && gigData.seller_id !== userId) {
+          toast.error('You can only edit your own gigs');
+          navigate(`/gigs/${id}`, { replace: true });
+          return;
         }
+
+        setCategories(catsData);
+        setFormData({
+          title: gigData.title || '',
+          description: gigData.description || '',
+          price: gigData.price || 10,
+          category_id: gigData.category_id || catsData[0]?.id || '',
+        });
       } catch (err) {
-        console.error('Failed to load gig data:', err);
-        toast.error('Failed to load gig for editing');
-        navigate('/my-gigs');
+        if (cancelled) return;
+        toast.error(getErrorMessage(err, 'Failed to load gig for editing'));
+        navigate('/my-gigs', { replace: true });
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     loadData();
-  }, [id, navigate]);
+    return () => {
+      cancelled = true;
+    };
+  }, [id, navigate, userId, isAdmin]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -74,8 +85,7 @@ export const EditGig = () => {
       toast.success('Gig updated successfully!');
       navigate(`/gigs/${id}`);
     } catch (err) {
-      const msg = err.response?.data?.detail || 'Failed to update gig';
-      toast.error(msg);
+      toast.error(getErrorMessage(err, 'Failed to update gig'));
     } finally {
       setSaving(false);
     }

@@ -1,32 +1,18 @@
 import apiClient from './client';
-import { DEFAULT_CAMPUS_CATEGORIES } from '../data/categoriesData';
 
+// Categories always come from the backend: their ids must match real rows,
+// otherwise creating or updating a gig/task with that category fails.
 export const categoriesApi = {
   getCategories: async (params = {}) => {
     // params: { page, size }
-    try {
-      const response = await apiClient.get('/api/categories', { params });
-      const data = response.data;
-      const list = Array.isArray(data) ? data : (data?.items || []);
-      if (list && list.length > 0) {
-        return list;
-      }
-      return DEFAULT_CAMPUS_CATEGORIES;
-    } catch (err) {
-      console.warn('Failed to load categories from backend, using default categories:', err);
-      return DEFAULT_CAMPUS_CATEGORIES;
-    }
+    const response = await apiClient.get('/api/categories', { params });
+    const data = response.data;
+    return Array.isArray(data) ? data : (data?.items || []);
   },
 
   getCategoryById: async (id) => {
-    try {
-      const response = await apiClient.get(`/api/categories/${id}`);
-      return response.data;
-    } catch (err) {
-      const fallback = DEFAULT_CAMPUS_CATEGORIES.find((c) => c.id === Number(id));
-      if (fallback) return fallback;
-      throw err;
-    }
+    const response = await apiClient.get(`/api/categories/${id}`);
+    return response.data;
   },
 
   createCategory: async (categoryData) => {

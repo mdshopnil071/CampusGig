@@ -15,6 +15,7 @@ export const StudentProfile = () => {
   const [userProfile, setUserProfile] = useState(null);
   const [userGigs, setUserGigs] = useState([]);
   const [userReviews, setUserReviews] = useState([]);
+  const [reviewSummary, setReviewSummary] = useState({ review_count: 0, average_rating: null });
   const [loading, setLoading] = useState(true);
   const [reportModalOpen, setReportModalOpen] = useState(false);
 
@@ -22,17 +23,18 @@ export const StudentProfile = () => {
     const loadProfileData = async () => {
       try {
         setLoading(true);
-        const [uData, gData, rData] = await Promise.allSettled([
+        const [uData, gData, rData, sData] = await Promise.allSettled([
           usersApi.getUserById(id),
-          gigsApi.getGigs({ size: 10 }),
+          gigsApi.getGigs({ seller_id: Number(id), size: 12 }),
           reviewsApi.getSellerReviews(id, { size: 20 }),
+          reviewsApi.getSellerSummary(id),
         ]);
 
         if (uData.status === 'fulfilled') setUserProfile(uData.value);
-        if (gData.status === 'fulfilled' && gData.value?.items) {
-          // Filter gigs for this user
-          setUserGigs(gData.value.items.filter((g) => g.seller_id === Number(id)));
+        if (gData.status === 'fulfilled') {
+          setUserGigs(gData.value?.items ?? []);
         }
+        if (sData.status === 'fulfilled') setReviewSummary(sData.value);
         if (rData.status === 'fulfilled' && Array.isArray(rData.value)) {
           setUserReviews(rData.value);
         }
@@ -105,11 +107,9 @@ export const StudentProfile = () => {
         {/* Reputation Score & Badges */}
         <div className="pt-6 border-t border-base-200">
           <BadgeDisplay
-            reputationScore={98}
-            completedCount={userReviews.length}
-            rating={4.9}
-            verifiedSkills={['React', 'Python', 'Git']}
-            showReputationCard={true}
+            rating={reviewSummary.average_rating}
+            reviewCount={reviewSummary.review_count}
+            showReputationCard
           />
         </div>
       </div>

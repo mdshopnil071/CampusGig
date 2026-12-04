@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { gigsApi } from '../../api/gigsApi';
+import { getErrorMessage } from '../../api/errors';
 import { useAuth } from '../../context/AuthContext';
 import { ConfirmationModal } from '../../components/common/ConfirmationModal';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
@@ -17,30 +18,25 @@ export const MyGigs = () => {
   const [gigToDelete, setGigToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  const fetchMyGigs = async () => {
+  const userId = user?.id;
+
+  // The backend filters by seller, so this returns only the signed-in user's gigs.
+  const fetchMyGigs = useCallback(async () => {
+    if (!userId) return;
     try {
       setLoading(true);
-      const data = await gigsApi.getGigs({ size: 100 });
-      if (data && data.items) {
-        // Filter gigs owned by current user (loose comparison by ID or email)
-        const myItems = data.items.filter((g) => {
-          if (!user) return false;
-          const matchId = String(g.seller_id) === String(user.id) || String(g.seller?.id) === String(user.id);
-          const matchEmail = user.email && g.seller?.email === user.email;
-          return matchId || matchEmail;
-        });
-        setGigs(myItems);
-      }
+      const data = await gigsApi.getGigs({ seller_id: userId, size: 100, sort_by: 'newest' });
+      setGigs(data.items);
     } catch (err) {
-      console.error('Failed to load my gigs:', err);
+      toast.error(getErrorMessage(err, 'Failed to load your gigs'));
     } finally {
       setLoading(false);
     }
-  };
+  }, [userId]);
 
   useEffect(() => {
-    if (user) fetchMyGigs();
-  }, [user]);
+    fetchMyGigs();
+  }, [fetchMyGigs]);
 
   const handleDeleteConfirm = async () => {
     if (!gigToDelete) return;
@@ -53,7 +49,7 @@ export const MyGigs = () => {
       setGigToDelete(null);
       fetchMyGigs();
     } catch (err) {
-      toast.error('Failed to delete gig');
+      toast.error(getErrorMessage(err, 'Failed to delete gig'));
     } finally {
       setDeleting(false);
     }

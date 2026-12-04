@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FiCheck, FiClock, FiRefreshCw } from 'react-icons/fi';
+import { FiCheck, FiRefreshCw } from 'react-icons/fi';
 
 export const GigPackagesTable = ({ basePrice = 10, onSelectPackage }) => {
   const [activeTab, setActiveTab] = useState('basic');
@@ -8,7 +8,6 @@ export const GigPackagesTable = ({ basePrice = 10, onSelectPackage }) => {
     basic: {
       name: 'Basic Starter',
       price: basePrice,
-      deliveryDays: 2,
       revisions: 1,
       description: 'Core task completion with clean code, standard output, and basic documentation.',
       features: [
@@ -21,7 +20,6 @@ export const GigPackagesTable = ({ basePrice = 10, onSelectPackage }) => {
     standard: {
       name: 'Standard Pro',
       price: Math.round(basePrice * 1.8),
-      deliveryDays: 3,
       revisions: 2,
       description: 'Complete multi-component solution with testing, detailed documentation, and peer review.',
       features: [
@@ -36,7 +34,6 @@ export const GigPackagesTable = ({ basePrice = 10, onSelectPackage }) => {
     premium: {
       name: 'Premium Complete',
       price: Math.round(basePrice * 2.6),
-      deliveryDays: 5,
       revisions: 4,
       description: 'End-to-end full solution with 1-on-1 walkthrough session, prioritized delivery, and extended support.',
       features: [
@@ -93,10 +90,6 @@ export const GigPackagesTable = ({ basePrice = 10, onSelectPackage }) => {
         </p>
 
         <div className="flex items-center gap-6 text-xs font-semibold text-base-content/80 py-2 border-y border-base-200">
-          <div className="flex items-center gap-1.5">
-            <FiClock className="text-primary" />
-            <span>{selectedPkg.deliveryDays} Days Delivery</span>
-          </div>
           <div className="flex items-center gap-1.5">
             <FiRefreshCw className="text-info" />
             <span>{selectedPkg.revisions} Revisions</span>

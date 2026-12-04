@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ordersApi } from '../../api/ordersApi';
 import { gigsApi } from '../../api/gigsApi';
 import { proposalsApi } from '../../api/proposalsApi';
+import { reviewsApi } from '../../api/reviewsApi';
 import { useAuth } from '../../context/AuthContext';
 import { StatCard } from '../../components/common/StatCard';
 import { OrderStatusBadge } from '../../components/orders/OrderStatusBadge';
@@ -24,26 +25,29 @@ export const UserDashboard = () => {
   const [orders, setOrders] = useState([]);
   const [gigsCount, setGigsCount] = useState(0);
   const [proposalsCount, setProposalsCount] = useState(0);
+  const [reviewSummary, setReviewSummary] = useState({ review_count: 0, average_rating: null });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
         setLoading(true);
-        const [ordersRes, gigsRes, proposalsRes] = await Promise.allSettled([
+        const [ordersRes, gigsRes, proposalsRes, summaryRes] = await Promise.allSettled([
           ordersApi.getOrders({ size: 5 }),
-          gigsApi.getGigs({ size: 100 }),
+          gigsApi.getGigs({ seller_id: user.id, size: 1 }),
           proposalsApi.getMyProposals({ size: 100 }),
+          reviewsApi.getSellerSummary(user.id),
         ]);
 
         if (ordersRes.status === 'fulfilled' && Array.isArray(ordersRes.value)) {
           setOrders(ordersRes.value);
         }
 
-        if (gigsRes.status === 'fulfilled' && gigsRes.value?.items) {
-          const myGigs = gigsRes.value.items.filter((g) => g.seller_id === user?.id);
-          setGigsCount(myGigs.length);
+        if (gigsRes.status === 'fulfilled') {
+          setGigsCount(gigsRes.value?.total ?? 0);
         }
+
+        if (summaryRes.status === 'fulfilled') setReviewSummary(summaryRes.value);
 
         if (proposalsRes.status === 'fulfilled' && Array.isArray(proposalsRes.value)) {
           setProposalsCount(proposalsRes.value.length);
@@ -141,11 +145,9 @@ export const UserDashboard = () => {
           </Link>
         </div>
         <BadgeDisplay
-          reputationScore={98}
-          completedCount={orders.filter((o) => o.status === 'completed').length}
-          rating={4.9}
-          verifiedSkills={['React', 'Python']}
-          showReputationCard={true}
+          rating={reviewSummary.average_rating}
+          reviewCount={reviewSummary.review_count}
+          showReputationCard
         />
       </div>
 

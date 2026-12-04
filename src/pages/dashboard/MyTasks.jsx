@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { tasksApi } from '../../api/tasksApi';
+import { getErrorMessage } from '../../api/errors';
 import { useAuth } from '../../context/AuthContext';
 import { ConfirmationModal } from '../../components/common/ConfirmationModal';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
@@ -17,30 +18,25 @@ export const MyTasks = () => {
   const [taskToDelete, setTaskToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  const fetchMyTasks = async () => {
+  const userId = user?.id;
+
+  // The backend filters by client, so this returns only the signed-in user's tasks (any status).
+  const fetchMyTasks = useCallback(async () => {
+    if (!userId) return;
     try {
       setLoading(true);
-      const data = await tasksApi.getTasks({ size: 100 });
-      if (data && data.items) {
-        // Filter tasks owned by current user (loose comparison by ID or email)
-        const myItems = data.items.filter((t) => {
-          if (!user) return false;
-          const matchId = String(t.client_id) === String(user.id) || String(t.client?.id) === String(user.id);
-          const matchEmail = user.email && t.client?.email === user.email;
-          return matchId || matchEmail;
-        });
-        setTasks(myItems);
-      }
+      const data = await tasksApi.getTasks({ client_id: userId, size: 100, sort_by: 'newest' });
+      setTasks(data.items);
     } catch (err) {
-      console.error('Failed to load my tasks:', err);
+      toast.error(getErrorMessage(err, 'Failed to load your tasks'));
     } finally {
       setLoading(false);
     }
-  };
+  }, [userId]);
 
   useEffect(() => {
-    if (user) fetchMyTasks();
-  }, [user]);
+    fetchMyTasks();
+  }, [fetchMyTasks]);
 
   const handleDeleteConfirm = async () => {
     if (!taskToDelete) return;
@@ -53,7 +49,7 @@ export const MyTasks = () => {
       setTaskToDelete(null);
       fetchMyTasks();
     } catch (err) {
-      toast.error('Failed to delete task');
+      toast.error(getErrorMessage(err, 'Failed to delete task'));
     } finally {
       setDeleting(false);
     }

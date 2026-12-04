@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { tasksApi } from '../../api/tasksApi';
+import { categoriesApi } from '../../api/categoriesApi';
+import { getErrorMessage } from '../../api/errors';
+import { useAuth } from '../../context/AuthContext';
 import { Breadcrumb } from '../../components/common/Breadcrumb';
 import toast from 'react-hot-toast';
 import { FiEdit3, FiDollarSign } from 'react-icons/fi';
@@ -8,50 +11,82 @@ import { FiEdit3, FiDollarSign } from 'react-icons/fi';
 export const EditTask = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user, isAdmin } = useAuth();
+  const userId = user?.id;
   const [formData, setFormData] = useState({
     title: '',
     description: '',
     budget: 20,
+    category_id: '',
     status: 'open',
   });
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     const loadTask = async () => {
       try {
         setLoading(true);
-        const data = await tasksApi.getTaskById(id);
-        if (data) {
-          setFormData({
-            title: data.title || '',
-            description: data.description || '',
-            budget: data.budget || 20,
-            status: data.status || 'open',
-          });
+        const [data, catsData] = await Promise.all([
+          tasksApi.getTaskById(id),
+          categoriesApi.getCategories({ size: 100 }),
+        ]);
+        if (cancelled) return;
+
+        if (userId && !isAdmin && data.client_id !== userId) {
+          toast.error('You can only edit your own tasks');
+          navigate(`/tasks/${id}`, { replace: true });
+          return;
         }
+
+        setCategories(catsData);
+        setFormData({
+          title: data.title || '',
+          description: data.description || '',
+          budget: data.budget || 20,
+          category_id: data.category_id || catsData[0]?.id || '',
+          status: data.status || 'open',
+        });
       } catch (err) {
-        console.error('Failed to load task:', err);
-        toast.error('Task not found');
-        navigate('/my-tasks');
+        if (cancelled) return;
+        toast.error(getErrorMessage(err, 'Task not found'));
+        navigate('/my-tasks', { replace: true });
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     loadTask();
-  }, [id, navigate]);
+    return () => {
+      cancelled = true;
+    };
+  }, [id, navigate, userId, isAdmin]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: name === 'budget' ? Number(value) : value,
+      [name]: name === 'budget' || name === 'category_id' ? Number(value) : value,
     }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (formData.title.trim().length < 3) {
+      toast.error('Title must be at least 3 characters long.');
+      return;
+    }
+    if (formData.description.trim().length < 10) {
+      toast.error('Description must be at least 10 characters long.');
+      return;
+    }
+    if (!formData.budget || formData.budget <= 0) {
+      toast.error('Budget must be greater than 0.');
+      return;
+    }
 
     try {
       setSaving(true);
@@ -59,14 +94,14 @@ export const EditTask = () => {
         title: formData.title.trim(),
         description: formData.description.trim(),
         budget: parseFloat(formData.budget),
+        category_id: Number(formData.category_id),
         status: formData.status,
       });
 
       toast.success('Task updated successfully!');
       navigate(`/tasks/${id}`);
     } catch (err) {
-      const msg = err.response?.data?.detail || 'Failed to update task';
-      toast.error(msg);
+      toast.error(getErrorMessage(err, 'Failed to update task'));
     } finally {
       setSaving(false);
     }
@@ -114,6 +149,26 @@ export const EditTask = () => {
               onChange={handleChange}
               className="input input-bordered w-full rounded-2xl text-sm font-semibold"
             />
+          </div>
+
+          {/* Category */}
+          <div>
+            <label className="block text-xs font-bold text-base-content/70 uppercase mb-1">
+              Category
+            </label>
+            <select
+              name="category_id"
+              required
+              value={formData.category_id}
+              onChange={handleChange}
+              className="select select-bordered w-full rounded-2xl text-xs font-semibold"
+            >
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* Budget & Status */}

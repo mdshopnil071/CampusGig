@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { tasksApi } from '../../api/tasksApi';
 import { categoriesApi } from '../../api/categoriesApi';
-import { DEFAULT_CAMPUS_CATEGORIES } from '../../data/categoriesData';
+import { getErrorMessage } from '../../api/errors';
 import { Breadcrumb } from '../../components/common/Breadcrumb';
 import toast from 'react-hot-toast';
 import { FiPlusCircle, FiDollarSign, FiCheckCircle } from 'react-icons/fi';
@@ -12,9 +12,9 @@ export const CreateTask = () => {
     title: '',
     description: '',
     budget: 20,
-    category_id: DEFAULT_CAMPUS_CATEGORIES[0]?.id || 1,
+    category_id: '',
   });
-  const [categories, setCategories] = useState(DEFAULT_CAMPUS_CATEGORIES);
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -22,15 +22,15 @@ export const CreateTask = () => {
     const fetchCats = async () => {
       try {
         const data = await categoriesApi.getCategories({ size: 100 });
-        if (Array.isArray(data) && data.length > 0) {
-          setCategories(data);
+        setCategories(data);
+        if (data.length > 0) {
           setFormData((prev) => ({
             ...prev,
             category_id: prev.category_id || data[0].id,
           }));
         }
       } catch (err) {
-        console.error('Failed to load categories:', err);
+        toast.error(getErrorMessage(err, 'Could not load categories'));
       }
     };
     fetchCats();
@@ -79,8 +79,7 @@ export const CreateTask = () => {
       toast.success('Your micro-task has been posted to the board! 🎉');
       navigate(`/tasks/${newTask.id}`);
     } catch (err) {
-      const msg = err.response?.data?.detail || 'Failed to post task';
-      toast.error(msg);
+      toast.error(getErrorMessage(err, 'Failed to post task'));
     } finally {
       setLoading(false);
     }

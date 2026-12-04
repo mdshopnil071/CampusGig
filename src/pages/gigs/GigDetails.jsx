@@ -17,7 +17,6 @@ import {
   FiShare2,
   FiShield,
   FiCheckCircle,
-  FiClock,
   FiUser,
   FiStar,
   FiAlertTriangle,
@@ -34,6 +33,7 @@ export const GigDetails = () => {
 
   const [gig, setGig] = useState(null);
   const [sellerReviews, setSellerReviews] = useState([]);
+  const [reviewSummary, setReviewSummary] = useState({ review_count: 0, average_rating: null });
   const [loading, setLoading] = useState(true);
   const [orderModalOpen, setOrderModalOpen] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
@@ -49,12 +49,12 @@ export const GigDetails = () => {
 
         // Fetch seller reviews if seller_id is present
         if (data.seller_id) {
-          try {
-            const revs = await reviewsApi.getSellerReviews(data.seller_id, { size: 10 });
-            if (Array.isArray(revs)) setSellerReviews(revs);
-          } catch (e) {
-            console.error('Failed to load seller reviews:', e);
-          }
+          const [revs, summary] = await Promise.allSettled([
+            reviewsApi.getSellerReviews(data.seller_id, { size: 10 }),
+            reviewsApi.getSellerSummary(data.seller_id),
+          ]);
+          if (revs.status === 'fulfilled' && Array.isArray(revs.value)) setSellerReviews(revs.value);
+          if (summary.status === 'fulfilled') setReviewSummary(summary.value);
         }
       } catch (err) {
         console.error('Failed to load gig:', err);
@@ -196,7 +196,11 @@ export const GigDetails = () => {
               </div>
               <div className="flex items-center gap-1 text-xs font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
                 <FiStar className="fill-amber-400 text-amber-400" />
-                <span>4.9 (12 reviews)</span>
+                <span>
+                  {reviewSummary.average_rating !== null
+                    ? `${reviewSummary.average_rating.toFixed(1)} (${reviewSummary.review_count} review${reviewSummary.review_count === 1 ? '' : 's'})`
+                    : 'New seller'}
+                </span>
               </div>
             </div>
           </div>
@@ -217,11 +221,9 @@ export const GigDetails = () => {
               <FiShield className="text-primary" /> Verified Peer Reputation
             </h3>
             <BadgeDisplay
-              reputationScore={98}
-              completedCount={14}
-              rating={4.9}
-              verifiedSkills={['React', 'Python']}
-              showReputationCard={true}
+              rating={reviewSummary.average_rating}
+              reviewCount={reviewSummary.review_count}
+              showReputationCard
             />
           </div>
 
@@ -229,11 +231,13 @@ export const GigDetails = () => {
           <div className="bg-base-100 rounded-3xl p-6 sm:p-8 border border-base-200 shadow-sm space-y-4">
             <div className="flex items-center justify-between border-b border-base-200 pb-3">
               <h3 className="font-extrabold text-lg text-neutral">
-                Peer Reviews ({sellerReviews.length})
+                Peer Reviews ({reviewSummary.review_count})
               </h3>
-              <div className="flex items-center gap-1 text-xs font-bold text-amber-500">
-                <FiStar className="fill-current" /> 4.9 Average
-              </div>
+              {reviewSummary.average_rating !== null && (
+                <div className="flex items-center gap-1 text-xs font-bold text-amber-500">
+                  <FiStar className="fill-current" /> {reviewSummary.average_rating.toFixed(1)} Average
+                </div>
+              )}
             </div>
 
             {sellerReviews.length === 0 ? (
@@ -306,12 +310,6 @@ export const GigDetails = () => {
                 <span>Selected Package:</span>
                 <span className="font-bold text-neutral capitalize">
                   {selectedPackage?.name || 'Standard'}
-                </span>
-              </div>
-              <div className="text-xs text-base-content/70 flex justify-between">
-                <span>Turnaround:</span>
-                <span className="font-bold text-neutral">
-                  {selectedPackage?.deliveryDays || 2} Days
                 </span>
               </div>
               <div className="divider my-1"></div>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { FiHeart, FiClock, FiStar, FiShield, FiArrowUpRight } from 'react-icons/fi';
+import { FiHeart, FiShield, FiArrowUpRight } from 'react-icons/fi';
 import { useSavedGigs } from '../../context/SavedGigsContext';
 import { use3DTilt } from '../../hooks/use3DTilt';
 
@@ -85,19 +85,11 @@ export const GigCard = ({ gig }) => {
             </span>
           </div>
 
-          <div className="flex items-center gap-1 text-xs font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20 shrink-0">
-            <FiStar className="fill-amber-400 w-3 h-3" />
-            <span>4.9</span>
-          </div>
         </div>
       </div>
 
-      {/* Footer / Turnaround & Starting Price */}
-      <div className="px-5 py-3.5 bg-base-200/60 border-t border-base-300 flex items-center justify-between relative z-0">
-        <div className="flex items-center gap-1.5 text-[11px] font-medium text-base-content/70">
-          <FiClock className="text-cyan-500 w-3.5 h-3.5" />
-          <span>24-48h Delivery</span>
-        </div>
+      {/* Footer / Starting Price */}
+      <div className="px-5 py-3.5 bg-base-200/60 border-t border-base-300 flex items-center justify-end relative z-0">
 
         <div className="flex items-center gap-2">
           <div className="text-right">

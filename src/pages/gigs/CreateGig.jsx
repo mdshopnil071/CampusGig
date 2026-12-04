@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { gigsApi } from '../../api/gigsApi';
 import { categoriesApi } from '../../api/categoriesApi';
-import { DEFAULT_CAMPUS_CATEGORIES } from '../../data/categoriesData';
+import { getErrorMessage } from '../../api/errors';
 import { Breadcrumb } from '../../components/common/Breadcrumb';
 import toast from 'react-hot-toast';
 import { FiPlusCircle, FiDollarSign, FiLayers, FiCheckCircle } from 'react-icons/fi';
@@ -12,9 +12,9 @@ export const CreateGig = () => {
     title: '',
     description: '',
     price: 15,
-    category_id: DEFAULT_CAMPUS_CATEGORIES[0]?.id || 1,
+    category_id: '',
   });
-  const [categories, setCategories] = useState(DEFAULT_CAMPUS_CATEGORIES);
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -22,15 +22,15 @@ export const CreateGig = () => {
     const loadCategories = async () => {
       try {
         const data = await categoriesApi.getCategories({ size: 100 });
-        if (Array.isArray(data) && data.length > 0) {
-          setCategories(data);
+        setCategories(data);
+        if (data.length > 0) {
           setFormData((prev) => ({
             ...prev,
             category_id: prev.category_id || data[0].id,
           }));
         }
       } catch (err) {
-        console.error('Failed to load categories:', err);
+        toast.error(getErrorMessage(err, 'Could not load categories'));
       }
     };
     loadCategories();
@@ -79,8 +79,7 @@ export const CreateGig = () => {
       toast.success('Your gig listing is now live! 🎉');
       navigate(`/gigs/${gig.id}`);
     } catch (err) {
-      const msg = err.response?.data?.detail || 'Failed to create gig listing';
-      toast.error(msg);
+      toast.error(getErrorMessage(err, 'Failed to create gig listing'));
     } finally {
       setLoading(false);
     }
